@@ -47,7 +47,7 @@ import { GeoJson } from "@/lib/data/geojsonLoader";
 import * as turf from "@turf/turf";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SimpleLinearRegression } from "ml-regression-simple-linear";
-import { Download, Info, Maximize2 } from "lucide-react";
+import { Download, FileSpreadsheet, Info, Maximize2 } from "lucide-react";
 import {
 	Tooltip,
 	TooltipArrow,
@@ -963,6 +963,22 @@ function ResistanceTrendChart({
 		return yearArray;
 	})();
 
+	const handleExportTable = (format: "csv" | "tsv" = "csv") => {
+		if (chartData.length === 0) return;
+
+		const tableData = chartData.map((entry) => ({
+			År: entry.year,
+			...Object.fromEntries(
+				selectedRegions.flatMap((region) => [
+					[`${region} (%)`, entry[region] ?? ""],
+					[`${region} (n)`, entry[`${region}-total`] ?? ""],
+				])
+			),
+		}));
+
+		DownloadCSV(tableData, saveName, format === "tsv");
+	};
+
 	const maxResistance = (() => {
 		if (chartData.length === 0) return 100;
 		const maxValues = chartData.map((entry) =>
@@ -1147,9 +1163,23 @@ function ResistanceTrendChart({
 	return (
 		<div className="bg-card rounded-lg border p-4">
 			<div className="mb-2 flex justify-end">
-				<Button onClick={() => setExportOptionsOpen(true)} variant="ghost">
+				<Button
+					onClick={() => handleExportTable("csv")}
+					variant="ghost"
+					disabled={chartData.length === 0}
+					title="Download table (CSV)"
+				>
+					<FileSpreadsheet />
+				</Button>
+
+				<Button
+					onClick={() => setExportOptionsOpen(true)}
+					variant="ghost"
+					title="Download chart"
+				>
 					<Download />
 				</Button>
+
 				<Button onClick={openChartInDialog} variant="ghost">
 					<Maximize2 />
 				</Button>
